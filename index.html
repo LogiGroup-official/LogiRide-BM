@@ -544,14 +544,43 @@ const drsave=id=>{try{localStorage.setItem('lr-dr-'+id,JSON.stringify(DR[id]))}c
 const mv=x=>x&&(x.k==='hlp'||x.k==='course');
 const bigOf=x=>x.k==='prep'?`Prise de service à ${ft(x.a)}`:x.k==='hlp'?`${x.to===DEPOT?'Retour au dépôt':'Sortie du dépôt'} à ${ft(x.a)}`:x.k==='course'?`Départ course ${x.n} à ${ft(x.a)}`:x.k==='batt'?`Battement jusqu’à ${ft(x.b)}`:`Fin de service à ${ft(x.a)}`;
 const btnOf=x=>x.k==='prep'?'Prise de service':x.k==='hlp'?(x.to===DEPOT?'Retour au dépôt':'Sortie du dépôt'):x.k==='course'?`Départ course ${x.n}`:x.k==='batt'?'Début du battement':'Fin de service';
+
 function dstate(s,P,D){
- const nowS=(Date.now()-at(s.day,'00:00').getTime())/1000,nowM=nowS/60,cur=P.st[D.n]||null,prev=D.n>0?P.st[D.n-1]:null;
- const pan=mv(prev)?prev:(P.st.slice(D.n).find(mv)||null);
- let idx=0;if(pan&&pan===prev)pan.stops.forEach((q,i)=>{if(q.t<=nowM)idx=i});
+ const nowS=(Date.now()-at(s.day,'00:00').getTime())/1000;
+ const nowM=nowS/60;
+ const cur=P.st[D.n]||null;
+ const prev=D.n>0?P.st[D.n-1]:null;
+
+ // Priorité au trajet actuellement en cours.
+ // Le trajet précédent n'est affiché que pendant les étapes intermédiaires.
+ const pan=mv(cur)?cur:(mv(prev)?prev:(P.st.slice(D.n).find(mv)||null));
+
+ let idx=0;
+ if(pan&&pan===prev){
+  pan.stops.forEach((q,i)=>{
+   if(q.t<=nowM)idx=i;
+  });
+ }
+
  let txt='',lbl='';
- if(cur){const x=cur.a*60-nowS,a=Math.abs(Math.round(x)),h=Math.floor(a/3600),m=Math.floor(a%3600/60);txt=(x<0?'+':'')+(h?h+':':'')+String(m).padStart(2,'0')+':'+String(a%60).padStart(2,'0');lbl=x<0?'de retard : '+btnOf(cur).toLowerCase():'avant : '+btnOf(cur).toLowerCase()}
+ if(cur){
+  const x=cur.a*60-nowS;
+  const a=Math.abs(Math.round(x));
+  const h=Math.floor(a/3600);
+  const m=Math.floor(a%3600/60);
+
+  txt=(x<0?'+':'')+(h?h+':':'')+
+      String(m).padStart(2,'0')+':'+
+      String(a%60).padStart(2,'0');
+
+  lbl=x<0
+   ?'de retard : '+btnOf(cur).toLowerCase()
+   :'avant : '+btnOf(cur).toLowerCase();
+ }
+
  return{nowM,cur,prev,pan,idx,txt,lbl};
 }
+
 function drive(){
  const id=view().slice(6),s=SV.find(x=>x.id===id);
  if(!s||s.driver_id!==me.id)return `<div class="dv" style="display:flex;align-items:center;justify-content:center;text-align:center"><div><p class="sub">Ce service n’est pas dans tes services.</p><a class="btn" href="#services">Retour aux services</a></div></div>`;
